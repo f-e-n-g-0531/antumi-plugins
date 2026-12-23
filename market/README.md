@@ -6,6 +6,8 @@
 
 ## 提交一个插件
 
+第一次写插件，先看[插件开发入门](https://github.com/flyhero/antumi/blob/main/docs/PLUGIN-DEVELOPMENT.md)（[English](https://github.com/flyhero/antumi/blob/main/docs/PLUGIN-DEVELOPMENT.en.md)），里面有从模板到提交的分步做法和常见拦截的改法。
+
 先在自己的仓库按 Release 发布插件 ZIP：根目录有 `manifest.json`，写明 `name`、`description`（英文描述写在 `translations.en.description`），用 `access` 如实声明它需要的权限、网络、文件和外部程序；`version` 与标签一致（`1.0.0`、`v1.0.0` 或 `<前缀>1.0.0`），ZIP 名为 `<名称>-<version>.zip`。可先在本地扫描：`node market/scan.mjs 你的插件.zip`，退出码 0 表示干净，1 有发现，2 表示包本身无效。
 
 然后任选一种方式提交：
@@ -16,7 +18,7 @@
 
 前两种生成同样的条目：`descriptionEn` 取 `translations.en.description`，没有时用 `description`，超过 400 字符的描述会截短；`tagPrefix` 只在标签不是 `version` 或 `v` + `version` 时写。以下情况不生成：manifest 的版本与标签不符、扫描有 `block` 发现、`antumi.` 开头的 id 不来自本仓库、manifest 缺 `name` 或 `description`、Release 是草稿或预发布、有多个 ZIP 却没指明、同一 id 已由别的仓库列出或已列出的版本不比它旧。
 
-PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核对 SHA-256，扫描并把报告写进任务摘要，同时上传为产物；有 `block` 发现或元数据对不上时任务失败。填表开出的 PR 不会触发它（工作流令牌开的 PR 不触发其他工作流），由提交工作流自己扫描，报告写在 PR 正文里。哪种方式都不会自动合并。
+PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核对 SHA-256，扫描并把报告写进任务摘要，同时上传为产物；有 `block` 发现或元数据对不上时任务失败。填表开出的 PR 不会触发它（工作流令牌开的 PR 不触发其他工作流），由提交工作流自己扫描，报告写在 PR 正文里。第一次在本仓库提 PR 的贡献者，工作流要等维护者批准才会运行；填表没有这一步。哪种方式都不会自动合并。
 
 条目示例：
 
@@ -55,7 +57,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 ## 规则
 
-每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 8（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；已列出的版本要按新规则集重新扫描）。
+每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 13（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；已列出的版本要按新规则集重新扫描）。
 
 | 类别 | 规则 id（级别） | 检查什么 |
 | --- | --- | --- |
@@ -73,7 +75,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 **同站点的主机。** 整串是地址、但主机不在声明里时，若它与某个已声明的源属于同一站点，报 `network/same-site-host`（review）而不是 block：多半是展示给用户的链接（如「创建令牌」页面），维护者要确认它没有被请求。同站点指可注册域相同：取最后两段，最后两段是 `com.cn`、`co.uk` 这类常见的二级后缀时取最后三段（表内只列了少数几个）。共享托管或用户内容的域名（`github.io`、`githubusercontent.com`、`pages.dev`、`amazonaws.com` 等，完整列表在 `scan.mjs`）下的子域名属于不同的人，永远不算同站点，所以已声明的 `mine.github.io` 不会放行 `other.github.io`；这张表宁可多拦。IP 地址从不算同站点。与其他 review 一样，上一版已有同样的发现时标为「已存在」，只有首次出现才需要人看。
 
-**宿主调用规则的细节。** `host-methods.mjs` 是一份从 Antumi 主仓库协议（`pluginHostMethods`、`PLUGIN_EVENT_SCOPES`）抄来的表，协议改了就要同步；文件开头写了怎么更新，`ANTUMI_REPO=<主仓库路径> npm test` 会把它和协议逐项对比，缺了或不一致时说明是哪一项。没有范围的方法（如 `storage.*`）仍要求有 `access`，因为没有访问清单的插件什么都得不到。包的清单里新增的声明（`settings`、`events`、`schedules`、`commands`、`menus`，以及指向插件命令的斜杠命令 `run`）按应用的格式检查，列在索引的 `contributes` 里。
+**宿主调用规则的细节。** 只查后台和 MCP 脚本：页面目录里的 `host.call` 调的是插件自己的后台，不在此列。`host-methods.mjs` 是一份从 Antumi 主仓库协议（`pluginHostMethods`、`PLUGIN_EVENT_SCOPES`）抄来的表，协议改了就要同步；文件开头写了怎么更新，`ANTUMI_REPO=<主仓库路径> npm test` 会把它和协议逐项对比，缺了或不一致时说明是哪一项。没有范围的方法（如 `storage.*`）仍要求有 `access`，因为没有访问清单的插件什么都得不到。包的清单里新增的声明（`settings`、`events`、`schedules`、`commands`、`menus`，以及指向插件命令的斜杠命令 `run`）按应用的格式检查，列在索引的 `contributes` 里。
 
 **与上一版对比。** 带 `--previous` 时，报告列出新增的访问项、主机、Node 内置模块、环境变量、宿主方法和事件、增删的文件，并在 JSON 里设置 `accessWidened`。上一版里已有的 `review` 发现标为「已存在」，不再要求人看。
 
@@ -101,6 +103,13 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 - `contributions.test.mjs` 在设置 `ANTUMI_REPO` 时，从主仓库的 `plugin-styles.test.ts` 与 `plugin-prompt-match.test.ts` 里读出应用自己的取值表，逐项核对移植的代码；没有设置时用测试里的副本。
 
 **工具、动手前拦下和按钮（规则集 10）。** `contributes` 还认 `tools`（最多 16 个，`name` 不重复，`inputSchema` 最多 8 KiB、顶层不能有 `oneOf`、`anyOf`、`allOf`、`$ref`）、`beforeTool`（是一个对象：`label` 加 `match`，`match.kinds` 必填，`keywords` 和 `pattern` 的限制同 `promptContext`）、`menus` 的 `titlebar` 与 `composer`，以及命令的 `icon`（只能是一条 SVG 路径）。`tools` 由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。
+
 - `hook/scope-missing`：声明了 `beforeTool` 却缺 `conversations:content` 或 `tools:refuse`（缺哪个报哪个），应用会拒绝这样的清单。
 - 新的范围 `conversations:manage`、`tasks:edit`、`tools:refuse` 和对应的宿主方法已加入；旧版本没有、新版本加上，算扩大访问。
 - 扫描不判断工具的说明写得对不对，也不判断标了 `readOnly` 的工具是否真的只读：这两样要人看。
+
+**套餐额度（规则集 11）。** `contributes` 还认 `quotas`（最多 4 个，`id` 不重复，要有 `title`，`icon` 只能是一条 SVG 路径）。它由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。读额度常要运行命令行工具或请求接口，照常核对 `processes` 和 `network`。
+
+**每日签到（规则集 12）。** `contributes.checkins` 最多 4 项，每项只接受 `id`、`target: { quota }` 和 IANA 时区 `timeZone`。每项指向同包声明的一份额度，签到 ID 和目标额度各自不能重复。额度需要 Node 入口和访问清单。带签到的插件必须在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.3` 或更高的下限，以免旧客户端安装后丢掉签到声明。
+
+扫描只核对声明。审核代码时还要确认查询不会发起领取，领取前核对账号和服务日，结果不明时不重试。
